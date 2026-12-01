@@ -9,7 +9,7 @@ papers = {
     "yi": BASE + "Paper3.pdf",
 }
 
-# Exact 2 stamps for these 3 papers (note: r"arXiv:\d+\.\d+v\d" catches any future arXiv stamp)
+
 STAMPS_PATTERN = r"arXiv:\d+\.\d+v\d"
 
 
@@ -97,82 +97,74 @@ def flat(text):
     text = text.replace("-\n", "")
     return " ".join(text.split())
 
+def build_clean_text(paper_paths):
+    # 1. Extract
+    all_pages = {name: get_pages(path) for name, path in paper_paths.items()}
 
-# 1. Extract
-all_pages = {name: get_pages(path) for name, path in papers.items()}
-for name, pages in all_pages.items():
-    print(name, len(pages), "pages")
+    # 2. Find repeated header/footer lines
+    repeated = {name: find_repeated(pages) for name, pages in all_pages.items()}
 
-# 2. Find repeated header/footer lines. READ THIS LIST.
-repeated = {name: find_repeated(pages) for name, pages in all_pages.items()}
-for name, r in repeated.items():
-    print("\nREMOVED LINES for", name, ":", r)
+    # 3. Clean headers/footers, strip references, then remove stamps
+    cleaned = {}
+    for name in all_pages:
+        header_cleaned = clean_pages(all_pages[name], repeated[name])
+        ref_stripped = strip_references(header_cleaned, keep_appendix=(name == "audeter"))
+        cleaned[name] = remove_stamps(ref_stripped)
 
-# 3. Clean headers/footers, strip references, then remove stamps
-cleaned = {}
-for name in all_pages:
-    header_cleaned = clean_pages(all_pages[name], repeated[name])
-    ref_stripped = strip_references(header_cleaned, keep_appendix=(name == "audeter"))
-    cleaned[name] = remove_stamps(ref_stripped)
+    flattened = {name: [flat(p) for p in pages] for name, pages in cleaned.items()}
+    return all_pages, repeated, flattened
 
-flattened = {name: [flat(p) for p in pages] for name, pages in cleaned.items()}
 
-for name, pages in all_pages.items():
-    print("Before", name, ":", sum(len(p) for p in pages))
+if __name__ == "__main__":
+    all_pages, repeated, flattened = build_clean_text(papers)
 
-for name, pages in flattened.items():
-    print("After", name, ":", sum(len(p) for p in pages))
+    for name, pages in all_pages.items():
+        print(name, len(pages), "pages")
 
-# Check remaining stamps using the exact same pattern used to remove them
-print("\n--- Stamp Check in Cleaned Text ---")
-for name, pages in cleaned.items():
-    hits = []
-    for idx, p in enumerate(pages):
-        matches = [line.strip() for line in p.splitlines() if re.search(STAMPS_PATTERN, line)]
-        if matches:
-            hits.append((idx + 1, matches))
-    if hits:
-        print(f"{name}: found on pages {[h[0] for h in hits]} -> {hits}")
-    else:
-        print(f"{name}: no matching stamps found in cleaned text")
+    for name, r in repeated.items():
+        print("\nREMOVED LINES for", name, ":", r)
 
-# 4. Check expected keep/remove behavior per test
-# Note: For Yi's "Emotion Fake", page 16 is in the references so dropping page 16 while keeping earlier pages is expected.
-tests = [
-    ("audeter", "Audio Deepfake Test Range", "keep"),
-    ("audeter", "Naturalness Assessment", "keep"),
-    ("audeter", "Vocos 26.2", "keep"),
-    ("audeter", "two-stage curriculum", "keep"),
-    ("audeter", "Equal Error Rate", "keep"),
-    ("audeter", "Hubert Siuzdak. 2024. Vocos: Closing the gap between time-domain and fourie", "remove"),
-    ("taylor", "conducted using the ASVspoof 5 [9] corpus", "keep"),
-    ("taylor", "EER of 8.52%", "keep"),
-    ("taylor", "/h/ 0.097", "keep"),
-    ("taylor", "speaker-specific", "keep"),
-    ("taylor", "transform low-level saliency", "keep"),
-    ("taylor", "[2] W.-N. Hsu, B. Bolte, Y.-H. H. Tsai, K. Lakhotia, R. Salakhutdinov,", "remove"),
-    ("yi", "Emotion Fake", "keep"),
-    ("yi", "learnable spectral feature", "keep"),
-    ("yi", "gradient boosting decision Tree (GBDT) [114]", "keep"),
-    ("yi", "short-time spectral features (MFCC, LPS, LFCC, IMFCC)", "keep"),
-    ("yi", "CQCC 25.56 35.49 30.23 55.24 79.87 37.58", "keep"),
-    ("yi", "T. Chen, E. el Khoury, K. Phatak, and G. Sivaraman, “Pindrop", "remove"),
-]
+    for name, pages in all_pages.items():
+        print("Before", name, ":", sum(len(p) for p in pages))
 
-print()
-for paper, phrase, expected in tests:
-    key = norm(phrase)
-    before = [i + 1 for i, p in enumerate(all_pages[paper]) if key in norm(p)]
-    after = [i + 1 for i, p in enumerate(cleaned[paper]) if key in norm(p)]
+    for name, pages in flattened.items():
+        print("After", name, ":", sum(len(p) for p in pages))
 
-    if expected == "keep":
-        if paper == "yi" and phrase == "Emotion Fake":
-            status = "OK" if len(after) > 0 else "FAIL"
-        else:
+    # 3. Check expected keep/remove behavior per test
+    tests = [
+        ("audeter", "Audio Deepfake Test Range", "keep"),
+        ("audeter", "Naturalness Assessment", "keep"),
+        ("audeter", "Vocos 26.2", "keep"),
+        ("audeter", "two-stage curriculum", "keep"),
+        ("audeter", "Equal Error Rate", "keep"),
+        ("audeter", "Hubert Siuzdak. 2024. Vocos: Closing the gap between time-domain and fourie", "remove"),
+        ("taylor", "conducted using the ASVspoof 5 [9] corpus", "keep"),
+        ("taylor", "EER of 8.52%", "keep"),
+        ("taylor", "/h/ 0.097", "keep"),
+        ("taylor", "speaker-specific", "keep"),
+        ("taylor", "transform low-level saliency", "keep"),
+        ("taylor", "[2] W.-N. Hsu, B. Bolte, Y.-H. H. Tsai, K. Lakhotia, R. Salakhutdinov,", "remove"),
+        ("taylor", "arXiv:2607.08586v2  [eess.AS]  27 Sep 2026", "remove"),
+        ("yi", "GAT to model complicated", "keep"),
+        ("yi", "learnable spectral feature", "keep"),
+        ("yi", "gradient boosting decision Tree (GBDT) [114]", "keep"),
+        ("yi", "short-time spectral features (MFCC, LPS, LFCC, IMFCC)", "keep"),
+        ("yi", "CQCC 25.56 35.49 30.23 55.24 79.87 37.58", "keep"),
+        ("yi", "arXiv:2308.14970v1  [cs.SD]  29 Aug 2023", "remove"),
+        ("yi", "T. Chen, E. el Khoury, K. Phatak, and G. Sivaraman, “Pindrop", "remove"),
+    ]
+
+    print()
+    for paper, phrase, expected in tests:
+        key = norm(phrase)
+        before = [i + 1 for i, p in enumerate(all_pages[paper]) if key in norm(p)]
+        after = [i + 1 for i, p in enumerate(flattened[paper]) if key in norm(p)]
+
+        if expected == "keep":
             status = "OK" if before == after else "FAIL"
-    elif expected == "remove":
-        status = "OK" if len(after) == 0 else "FAIL"
-    else:
-        status = "UNKNOWN"
+        elif expected == "remove":
+            status = "OK" if len(after) == 0 else "FAIL"
+        else:
+            status = "UNKNOWN"
 
-    print(f"[{status}] {paper} ({expected}) | {phrase} | before: {before} | after: {after}")
+        print(f"[{status}] {paper} ({expected}) | {phrase} | before: {before} | after: {after}")
