@@ -12,7 +12,7 @@ Experiments are conducted using the ASVspoof 5 [9] corpus, which contains bona f
 generated using a diverse collection of text-to-speech (TTS) and voice conversion (VC) systems.
 
 2.What pooled EER did the detector get on the ASVspoof 5 evaluation set?
-Must Contain: ERR of 8.52%
+Must Contain: EER of 8.52%
 Answer:      Page No. 3 Results and Analysis in section A. Detection Performance
 Our detector achieves a pooled EER of 8.52% for the ASVspoof 5 evaluation set.
 
