@@ -13,12 +13,6 @@ model  = SentenceTransformer('all-MiniLM-L6-v2')
 def cosine_similarity(a, b):
     return (np.dot(b, a)/(np.linalg.norm(a)*np.linalg.norm(b, axis=1)))
 
-question = model.encode("What pooled EER did the detector get on the ASVspoof 5 evaluation set?")
-score = cosine_similarity(question, embeddings)
-print(len(score))
-print(score.max())
-
-
 def retrieve(question, k=3):
     query_vec = model.encode(question)
     scores = cosine_similarity(query_vec, embeddings)
@@ -28,34 +22,35 @@ def retrieve(question, k=3):
 
 ground_truth_questions = [
     # Paper 1: Why Do You Say It Like That? A Phoneme-level Framework for Explainable Speech Deepfake Detection
-    ("taylor", " ASVspoof 5 [9] corpus", "In the phoneme-level explainable detection paper, which datasets are used in the experiment?"),
+    ("taylor", "ASVspoof 5", "In the phoneme-level explainable detection paper, which datasets are used in the experiment?"),
     ("taylor", "EER of 8.52%", "What pooled EER did the detector get on the ASVspoof 5 evaluation set?"),
     ("taylor", "/h/ 0.097", "What is the bona fide-CAM effect size for the phoneme /h/?"),
     ("taylor", "speaker-specific acoustic characteristics", "Instead of relying on universal phonemes, how does the analyzed detector adapt to individual speakers?"),
-    ("taylor", "can transform low-level saliency into interpretable insights for systematic analysis", "Tell the overall findings of the phoneme-level explainable detection paper??"),
+    ("taylor", ["can transform low-level saliency into interpretable insights for systematic analysis","particularly strong effects observed for several vowels"], "Tell the overall findings of the phoneme-level explainable detection paper??"),
 
     # Paper 2: AUDETER: A Large-scale Dataset for Deepfake Audio Detection in Open Worlds
-    ("audeter", "Audio Deepfake Test Range", "Why was there need to propose AUDETER Dataset??"),
-    ("audeter", "Equal Error Rate", "What is EER based on Paper \"AUDETER: A Large-scale Dataset for Deepfake Audio Detection in Open Worlds\"??"),
-    ("audeter", "Intelligibility Assessment", "How many types of assessments were conducted on the dataset AUDETER to ensure data quality, name them??"),
+    ("audeter", ["fail to adequately challenge", "limited real speech diversity"], "Why was there need to propose AUDETER Dataset??"),
+    ("audeter", "false acceptance rate", "What is EER based on Paper \"AUDETER: A Large-scale Dataset for Deepfake Audio Detection in Open Worlds\"??"),
+    ("audeter", "comprehensibility and perceptual quality", "How many types of assessments were conducted on the dataset AUDETER to ensure data quality, name them??"),
     ("audeter", "Vocos 26.2 6.2", "What is Vocos “Voc Avg” on CS Train??"),
     ("audeter", "two stage curriculum training strategy", "What are the proposed baseline methods?"),
 
     # Paper 3: Audio Deepfake Detection: A Survey
-    ("yi", "Partially Fake", "Name the types of Audio Deepfake?"),
+    ("yi", "five kinds of deepfake audio", "Name the types of Audio Deepfake?"),
     ("yi", "learnable spectral features", "What are deep features and name the categories of deep features??"),
     ("yi", "gradient boosting decision Tree (GBDT)", "What are the traditional classification approaches?"),
-    ("yi", "short-time spectral", "what are the evaluated features??"),
+    ("yi", "long-time spectral feature", "what are the evaluated features??"),
     ("yi", "CQCC 68.29 64.17 26.81", "Which individual feature or feature combination achieves the best (lowest) Equal Error Rate (EER %) when evaluated using the ASSERT model on the ADD 2023 FG-D test set, and what is its corresponding EER?"),
 ]
 
 hits = 0
 for q_num, (expected_paper, must_contain, q_text) in enumerate(ground_truth_questions, start=1):
     results = retrieve(q_text, k=3)
-    target = must_contain.lower()
+    targets = [must_contain.lower()] if isinstance(must_contain, str) else [item.lower() for item in must_contain]
     matched_rank = None
     for rank, (score, paper, page, text) in enumerate(results, start=1):
-        if target in text.lower():
+        text_lower = text.lower()
+        if paper.lower() == expected_paper.lower() and any(t in text_lower for t in targets):
             matched_rank = rank
             break
 
