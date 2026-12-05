@@ -1,12 +1,13 @@
 import re
 from collections import Counter
+from pathlib import Path
 import pymupdf
 
-BASE = "C:\\Users\\PMLS\\OneDrive\\Desktop\\RAG Practice\\"
+BASE = Path(__file__).resolve().parent
 papers = {
-    "taylor": BASE + "Paper1.pdf",
-    "audeter": BASE + "Paper2.pdf",
-    "yi": BASE + "Paper3.pdf",
+    "taylor": str(BASE / "Paper1.pdf"),
+    "audeter": str(BASE / "Paper2.pdf"),
+    "yi": str(BASE / "Paper3.pdf"),
 }
 
 

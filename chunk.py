@@ -1,6 +1,7 @@
 import json
 from collections import Counter
 from sentence_transformers import SentenceTransformer
+from pathlib import Path
 from clean import build_clean_text, papers
 
 # size=65, overlap=13 (20%):
@@ -57,7 +58,9 @@ for c in small_chunks[:3]:
     print("Word Count:", len(c["text"].split()))
     print("Text:", c["text"])
 
-with open("chunks.json", "w", encoding="utf-8") as f:
+BASE = Path(__file__).resolve().parent
+
+with open(BASE / "chunks.json", "w", encoding="utf-8") as f:
     json.dump(records, f, indent=2)
 
 print(f"Saved {len(records)} chunks to chunks.json")
