@@ -88,7 +88,7 @@ I wrote 15 questions, 5 per paper. A search **hit** means a retrieved chunk from
 
 ## Answer results
 
-Hybrid search, k=10. I judged each answer by hand.
+Hybrid search, k=10. I judged each answer by hand. These are the labels from my **first run**.
 
 | 15 answerable questions | Count | Questions |
 |---|---|---|
@@ -98,18 +98,21 @@ Hybrid search, k=10. I judged each answer by hand.
 
 **3 unanswerable questions:** all 3 were refused, as they should be.
 
+**I reran all 18 questions once.** Gemini's wording changed in 11 of 18 answers. Most labels stayed the same, but **Q3 flipped from correct to refused**. The second run gave 7 correct, 3 partly correct and 5 refused. All 3 unanswerable questions were refused again. I report the first run above and the second run here, so the result is not hidden. The answers are not stable yet. Setting the model temperature to 0 and relabelling all 18 answers is the next step.
+
 The questions are in `retrieve.py`. The answers and the chunks used for each are in `answers.json`.
 
 ## What failed
 
 | Question | What happened |
 |---|---|
+| Q3 | Correct in the first run (0.097), refused in the second. Table I is flattened into plain text, so the Spoof-CAM and Bona fide-CAM columns are mixed on the same line. The model cannot always tell which number belongs to which column, so this answer is not reliable. |
 | Q6 | The text giving the paper's main reason was not retrieved, so the answer is incomplete. |
 | Q7 | The needed text was not retrieved. |
 | Q8 | The paper names intelligibility and naturalness. The answer says this first, then lists the second one as "Perceptual Quality". |
 | Q9 | The needed table value was not retrieved. The reply also added an explanation before the refusal sentence. |
 | Q10 | The answer **was** in the retrieved chunks, but the model refused. |
-| Q14 | The answer left out CQCC, IMFCC, F0 and energy, and mixed in features from a table of top competition systems. The search test also missed this question. |
+| Q14 | The answer left out CQCC, IMFCC, F0 and energy. The search test also missed this question. |
 | Q15 | My digit filter removed the table row that holds the answer. |
 
 ## Limits
@@ -124,3 +127,5 @@ The questions are in `retrieve.py`. The answers and the chunks used for each are
 - Tables are flattened into plain text, so numbers can be hard to match to their columns.
 - Real hyphens at line ends are lost during cleaning.
 - The cleaning rules for the AUDETER appendix work only for that paper.
+- I reran all 18 answers once and 11 of them changed wording. One label (Q3) changed from correct to refused, so single-run results are not stable.
+- In the second run, Q3 had the model write its own reasoning inside the answer. The prompt does not stop this.
